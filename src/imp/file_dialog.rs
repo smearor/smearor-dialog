@@ -1,21 +1,17 @@
 use crate::dialog::SmearorDialog;
-use crate::header::DialogHeader;
+use crate::file_picker::SmearorFilePicker;
 use crate::l10n::l10n;
 use crate::labels::Labels;
 use crate::overlay::SmearorOverlay;
 use glib::Error;
 use glib::GString;
 use glib::Properties;
-use glib::closure_local;
 use glib::derived_properties;
 use glib::prelude::*;
 use glib::subclass::prelude::*;
 use gtk4::DialogError;
 use gtk4::FileChooserAction;
-#[allow(deprecated)]
-use gtk4::FileChooserWidget;
 use gtk4::FileFilter;
-use gtk4::Orientation;
 use gtk4::Widget;
 use gtk4::Window;
 use gtk4::gio::Cancellable;
@@ -85,16 +81,6 @@ impl Default for SmearorFileDialogImpl {
 }
 
 impl SmearorFileDialogImpl {
-    fn default_title(&self, action: FileChooserAction, select_multiple: bool) -> String {
-        let key = match action {
-            FileChooserAction::Open if select_multiple => Labels::FileDialogTitleOpenMultiple,
-            FileChooserAction::Open => Labels::FileDialogTitleOpen,
-            FileChooserAction::Save => Labels::FileDialogTitleSave,
-            _ => Labels::FileDialogTitleSelectFolders,
-        };
-        fl!(l10n(), key)
-    }
-
     /// Resolves to `Ok(files)` on accept or `Err(Dismissed)` when the
     /// dialog closed any other way.
     ///
@@ -117,57 +103,23 @@ impl SmearorFileDialogImpl {
             return;
         }
 
-        let title = self
-            .title
-            .borrow()
-            .as_ref()
-            .map(|t| t.to_string())
-            .unwrap_or_else(|| self.default_title(action, select_multiple));
-        let content = gtk4::Box::new(Orientation::Vertical, 0);
-        // The chooser's built-in action button follows GTK's own label;
-        // a custom accept-label gets an explicit header button that
-        // activates the chooser (resolving the call).
-        let header = DialogHeader::new(&title, self.accept_label.borrow().as_ref().map(|label| label.as_str()));
-        content.append(&header.widget);
+        let picker = SmearorFilePicker::new(action);
+        picker.set_select_multiple(select_multiple);
+        picker.set_title(self.title.borrow().clone());
+        picker.set_accept_label(self.accept_label.borrow().clone());
+        picker.set_initial_file(self.initial_file.borrow().as_ref());
+        picker.set_initial_folder(self.initial_folder.borrow().as_ref());
+        picker.set_initial_name(self.initial_name.borrow().clone());
+        picker.set_filters(self.filters.borrow().as_ref());
+        picker.set_default_filter(self.default_filter.borrow().as_ref());
 
-        let chooser = FileChooserWidget::new(action);
-        chooser.set_select_multiple(select_multiple);
-        if let Some(filters) = self.filters.borrow().as_ref() {
-            for index in 0..filters.n_items() {
-                if let Some(filter) = filters.item(index).and_downcast::<FileFilter>() {
-                    chooser.add_filter(&filter);
-                }
-            }
-        }
-        if let Some(filter) = self.default_filter.borrow().as_ref() {
-            chooser.set_filter(filter);
-        }
-        if let Some(folder) = self.initial_folder.borrow().as_ref() {
-            let _ = chooser.set_current_folder(Some(folder));
-        }
-        if let Some(file) = self.initial_file.borrow().as_ref() {
-            let _ = chooser.set_file(file);
-        }
-        if let Some(name) = self.initial_name.borrow().as_ref() {
-            chooser.set_current_name(name.as_str());
-        }
-        content.append(&chooser);
-
-        let dialog = SmearorDialog::with_child(&content);
-        if let Some(accept) = header.accept {
-            let chooser_weak = chooser.downgrade();
-            accept.connect_clicked(move |_| {
-                if let Some(chooser) = chooser_weak.upgrade() {
-                    chooser.activate();
-                }
-            });
-        }
+        let dialog = SmearorDialog::with_child(&picker);
 
         let callback = Rc::new(RefCell::new(Some(callback)));
         let dismissed = || Error::new(DialogError::Dismissed, fl!(l10n(), Labels::DialogDismissed).as_str());
 
         let weak = dialog.downgrade();
-        header.cancel.connect_clicked(move |_| {
+        picker.connect_cancelled(move |_| {
             if let Some(dialog) = weak.upgrade() {
                 dialog.close();
             }
@@ -181,25 +133,20 @@ impl SmearorFileDialogImpl {
             });
         }
 
-        let chooser_weak = chooser.downgrade();
-        let cb = callback.clone();
         let dialog_weak = dialog.downgrade();
-        chooser.connect_closure(
-            "activate",
-            false,
-            closure_local!(move |_: FileChooserWidget| {
-                let files = chooser_weak
-                    .upgrade()
-                    .map(|chooser| collect_files(&chooser, action, select_multiple))
-                    .unwrap_or_default();
-                if let Some(dialog) = dialog_weak.upgrade() {
-                    dialog.close();
-                }
-                if let Some(callback) = cb.borrow_mut().take() {
-                    callback(Ok(files));
-                }
-            }),
-        );
+        let cb = callback.clone();
+        picker.connect_activated(move |picker| {
+            let files = picker.files();
+            // Take before `close` - `closed` resolves `Dismissed` only
+            // when nothing took the callback first.
+            let callback = cb.borrow_mut().take();
+            if let Some(dialog) = dialog_weak.upgrade() {
+                dialog.close();
+            }
+            if let Some(callback) = callback {
+                callback(Ok(files));
+            }
+        });
         dialog.connect_closed(move |_| {
             if let Some(callback) = callback.borrow_mut().take() {
                 callback(Err(dismissed()));
@@ -270,33 +217,16 @@ impl SmearorFileDialogImpl {
     }
 }
 
-/// Reads the selected file(s) off the embedded chooser; for save mode
-/// a typed name resolves against the current folder.
-#[allow(deprecated)]
-fn collect_files(chooser: &FileChooserWidget, action: FileChooserAction, select_multiple: bool) -> Vec<File> {
-    if select_multiple {
-        return model_to_files(&chooser.files());
-    }
-    if let Some(file) = chooser.file() {
-        return vec![file];
-    }
-    if action == FileChooserAction::Save
-        && let (Some(folder), Some(name)) = (chooser.current_folder(), chooser.current_name())
-        && !name.is_empty()
-    {
-        return vec![folder.child(&name)];
-    }
-    Vec::new()
-}
-
-fn model_to_files(model: &ListModel) -> Vec<File> {
-    (0..model.n_items()).filter_map(|index| model.item(index).and_downcast::<File>()).collect()
-}
-
 #[glib::object_subclass]
 impl ObjectSubclass for SmearorFileDialogImpl {
     const NAME: &'static str = "SmearorFileDialog";
     type Type = crate::file_dialog::SmearorFileDialog;
+}
+
+/// Collects a `ListModel` of `gio::File` into a `Vec` (the native
+/// fallback's multi-selection results).
+fn model_to_files(model: &ListModel) -> Vec<File> {
+    (0..model.n_items()).filter_map(|index| model.item(index).and_downcast::<File>()).collect()
 }
 
 #[derived_properties]

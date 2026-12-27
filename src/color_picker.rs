@@ -37,7 +37,7 @@ glib::wrapper! {
 impl SmearorColorPicker {
     /// A picker preset to `rgba`.
     pub fn new(rgba: &RGBA) -> Self {
-        Object::builder().property("rgba", rgba).build()
+        Object::builder().property(crate::property_name::RGBA.as_str(), rgba).build()
     }
 
     /// A picker preset to `color` (feature `smearor-commons-color`).
@@ -61,11 +61,11 @@ impl SmearorColorPicker {
 
     /// Runs `f` when the user confirms a pick (`_Select`).
     pub fn connect_activated(&self, f: impl Fn(&Self) + 'static) -> SignalHandlerId {
-        self.connect_closure("activated", true, closure_local!(move |picker: Self| f(&picker)))
+        self.connect_closure(crate::signal_name::ACTIVATED, true, closure_local!(move |picker: Self| f(&picker)))
     }
 
     /// Runs `f` when the user cancels (`_Cancel`).
     pub fn connect_cancelled(&self, f: impl Fn(&Self) + 'static) -> SignalHandlerId {
-        self.connect_closure("cancelled", true, closure_local!(move |picker: Self| f(&picker)))
+        self.connect_closure(crate::signal_name::CANCELLED, true, closure_local!(move |picker: Self| f(&picker)))
     }
 }

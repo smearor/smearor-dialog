@@ -43,6 +43,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `activated`/`cancelled` signals carry `_Select`/`_Cancel`. With
   `show-header` off, the actions drop into a footer row for hosts
   supplying their own title bar.
+- `SmearorFontPicker`: same pattern for fonts - `font-desc` mirrors
+  the chooser's live selection; `level`/`language`/`use-features` map
+  the `GtkFontDialogButton` contract onto the embedded
+  `GtkFontChooserWidget`.
+- `SmearorFilePicker`: same pattern for files - `action`
+  (construct-only), `select-multiple`, `title`, `accept-label`,
+  `initial-file`/`initial-folder`/`initial-name`, `filters` and
+  `default-filter`; `activated` exposes the selection through
+  `file()`/`files()`.
 - `test_support::gtk_guard` serializes GTK-touching unit tests;
   previously concurrent widget construction raced GLib/GIO global
   state (deadlocks, heap corruption, OOM-killed allocation bursts).

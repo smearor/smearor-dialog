@@ -1,20 +1,13 @@
 use crate::dialog::SmearorDialog;
-use crate::header::DialogHeader;
-use crate::l10n::l10n;
-use crate::labels::Labels;
+use crate::font_picker::SmearorFontPicker;
 use glib::Properties;
 use glib::derived_properties;
 use glib::prelude::*;
 use glib::subclass::prelude::*;
 use gtk4::Button;
-#[allow(deprecated)]
-use gtk4::FontChooserLevel;
-#[allow(deprecated)]
-use gtk4::FontChooserWidget;
 use gtk4::FontDialog;
 use gtk4::FontLevel;
 use gtk4::Label;
-use gtk4::Orientation;
 use gtk4::Widget;
 use gtk4::Window;
 use gtk4::gio::Cancellable;
@@ -23,7 +16,6 @@ use gtk4::pango::AttrList;
 use gtk4::pango::FontDescription;
 use gtk4::prelude::*;
 use gtk4::subclass::prelude::*;
-use smearor_commons_i18n::fl;
 use std::cell::Cell;
 use std::cell::RefCell;
 
@@ -83,47 +75,21 @@ impl SmearorFontDialogButtonImpl {
         *self.font_desc.borrow_mut() = font_desc;
     }
 
-    /// Maps the `GtkFontLevel` + `use-features` contract onto the
-    /// `FontChooserLevel` mask the embedded chooser understands.
-    #[allow(deprecated)]
-    fn chooser_level(&self) -> FontChooserLevel {
-        let mut level = match self.level.get() {
-            FontLevel::Family => FontChooserLevel::FAMILY,
-            FontLevel::Face => FontChooserLevel::FAMILY | FontChooserLevel::STYLE,
-            FontLevel::Features => FontChooserLevel::FAMILY | FontChooserLevel::STYLE | FontChooserLevel::SIZE | FontChooserLevel::FEATURES,
-            _ => FontChooserLevel::FAMILY | FontChooserLevel::STYLE | FontChooserLevel::SIZE,
-        };
-        if self.use_features.get() {
-            level |= FontChooserLevel::FEATURES;
-        }
-        level
-    }
-
-    /// Presents a `GtkFontChooserWidget` inside a [`SmearorDialog`] on
+    /// Presents a [`SmearorFontPicker`] inside a [`SmearorDialog`] on
     /// the nearest `SmearorOverlay` ancestor; falls back to the native
     /// `GtkFontDialog` toplevel when there is none.
-    /// `GtkFontChooserWidget` is deprecated since GTK 4.10 but still the
-    /// only reusable in-process chooser widget GTK ships.
-    #[allow(deprecated)]
     fn present_picker(&self) {
         let button = self.obj();
 
-        let content = gtk4::Box::new(Orientation::Vertical, 0);
-        let header = DialogHeader::new(&fl!(l10n(), Labels::FontDialogTitle), Some(&fl!(l10n(), Labels::DialogSelect)));
-        content.append(&header.widget);
+        let picker = SmearorFontPicker::new(&self.font_desc());
+        picker.set_level(self.level.get());
+        picker.set_use_features(self.use_features.get());
+        picker.set_language(self.language.borrow().as_deref());
 
-        let chooser = FontChooserWidget::new();
-        chooser.set_level(self.chooser_level());
-        chooser.set_font_desc(&self.font_desc());
-        if let Some(language) = self.language.borrow().as_ref() {
-            chooser.set_language(language);
-        }
-        content.append(&chooser);
-
-        let dialog = SmearorDialog::with_child(&content);
+        let dialog = SmearorDialog::with_child(&picker);
 
         let weak = dialog.downgrade();
-        header.cancel.connect_clicked(move |_| {
+        picker.connect_cancelled(move |_| {
             if let Some(dialog) = weak.upgrade() {
                 dialog.close();
             }
@@ -131,22 +97,14 @@ impl SmearorFontDialogButtonImpl {
 
         let weak = dialog.downgrade();
         let button_weak = button.downgrade();
-        let accept = move |chooser: &FontChooserWidget| {
-            if let (Some(button), Some(desc)) = (button_weak.upgrade(), chooser.font_desc()) {
-                button.set_font_desc(&desc);
+        picker.connect_activated(move |picker| {
+            if let Some(button) = button_weak.upgrade() {
+                button.set_font_desc(picker.font_desc());
             }
             if let Some(dialog) = weak.upgrade() {
                 dialog.close();
             }
-        };
-        if let Some(select) = header.accept {
-            select.connect_clicked({
-                let chooser = chooser.clone();
-                let accept = accept.clone();
-                move |_| accept(&chooser)
-            });
-        }
-        chooser.connect_font_activated(move |chooser, _font| accept(chooser));
+        });
 
         if !dialog.present_within(button.upcast_ref::<Widget>()) {
             self.present_native();

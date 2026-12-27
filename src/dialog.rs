@@ -36,7 +36,7 @@ impl SmearorDialog {
 
     /// A dialog showing `child` on its surface.
     pub fn with_child(child: &impl IsA<Widget>) -> Self {
-        Object::builder().property("child", child).build()
+        Object::builder().property(crate::property_name::CHILD.as_str(), child).build()
     }
 
     /// Adds the dialog to the nearest `SmearorOverlay` ancestor of
@@ -53,7 +53,7 @@ impl SmearorDialog {
 
     /// Runs `f` when the dialog closed (any way).
     pub fn connect_closed(&self, f: impl Fn(&Self) + 'static) -> SignalHandlerId {
-        self.connect_closure("closed", true, closure_local!(move |dialog: Self| f(&dialog)))
+        self.connect_closure(crate::signal_name::CLOSED, true, closure_local!(move |dialog: Self| f(&dialog)))
     }
 }
 

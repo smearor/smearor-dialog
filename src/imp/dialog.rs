@@ -106,7 +106,7 @@ impl SmearorDialogImpl {
         if self.obj().parent().is_some() {
             self.obj().unparent();
         }
-        self.obj().emit_by_name::<()>("closed", &[]);
+        self.obj().emit_by_name::<()>(crate::signal_name::CLOSED, &[]);
     }
 }
 
@@ -124,7 +124,7 @@ impl ObjectSubclass for SmearorDialogImpl {
 #[derived_properties]
 impl ObjectImpl for SmearorDialogImpl {
     fn signals() -> &'static [Signal] {
-        static SIGNALS: LazyLock<Vec<Signal>> = LazyLock::new(|| vec![Signal::builder("closed").build()]);
+        static SIGNALS: LazyLock<Vec<Signal>> = LazyLock::new(|| vec![Signal::builder(crate::signal_name::CLOSED).build()]);
         SIGNALS.as_ref()
     }
 

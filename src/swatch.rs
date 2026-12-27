@@ -22,7 +22,7 @@ glib::wrapper! {
 impl SmearorColorSwatch {
     /// A swatch for `rgba`.
     pub fn new(rgba: &RGBA) -> Self {
-        Object::builder().property("rgba", rgba).build()
+        Object::builder().property(crate::property_name::RGBA.as_str(), rgba).build()
     }
 
     /// A swatch for `color` (feature `smearor-commons-color`).

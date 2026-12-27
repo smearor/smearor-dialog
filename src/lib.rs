@@ -29,12 +29,16 @@ mod contents;
 mod css;
 mod dialog;
 mod file_dialog;
+mod file_picker;
 mod font_button;
+mod font_picker;
 mod header;
 mod imp;
 mod l10n;
 mod labels;
 mod overlay;
+pub mod property_name;
+pub mod signal_name;
 mod surface;
 mod swatch;
 #[cfg(test)]
@@ -44,7 +48,9 @@ pub use color_button::SmearorColorDialogButton;
 pub use color_picker::SmearorColorPicker;
 pub use dialog::SmearorDialog;
 pub use file_dialog::SmearorFileDialog;
+pub use file_picker::SmearorFilePicker;
 pub use font_button::SmearorFontDialogButton;
+pub use font_picker::SmearorFontPicker;
 pub use overlay::SmearorOverlay;
 pub use swatch::SmearorColorSwatch;
 

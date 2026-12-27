@@ -123,14 +123,14 @@ impl SmearorColorPickerImpl {
         let weak = picker.downgrade();
         cancel.connect_clicked(move |_| {
             if let Some(picker) = weak.upgrade() {
-                picker.emit_by_name::<()>("cancelled", &[]);
+                picker.emit_by_name::<()>(crate::signal_name::CANCELLED, &[]);
             }
         });
         if let Some(select) = accept {
             let weak = picker.downgrade();
             select.connect_clicked(move |_| {
                 if let Some(picker) = weak.upgrade() {
-                    picker.emit_by_name::<()>("activated", &[]);
+                    picker.emit_by_name::<()>(crate::signal_name::ACTIVATED, &[]);
                 }
             });
         }
@@ -151,7 +151,12 @@ impl ObjectSubclass for SmearorColorPickerImpl {
 #[derived_properties]
 impl ObjectImpl for SmearorColorPickerImpl {
     fn signals() -> &'static [Signal] {
-        static SIGNALS: LazyLock<Vec<Signal>> = LazyLock::new(|| vec![Signal::builder("activated").build(), Signal::builder("cancelled").build()]);
+        static SIGNALS: LazyLock<Vec<Signal>> = LazyLock::new(|| {
+            vec![
+                Signal::builder(crate::signal_name::ACTIVATED).build(),
+                Signal::builder(crate::signal_name::CANCELLED).build(),
+            ]
+        });
         SIGNALS.as_ref()
     }
 

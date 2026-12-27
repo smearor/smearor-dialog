@@ -37,7 +37,7 @@ impl SmearorColorDialogButton {
     /// `smearor-commons-color`).
     #[cfg(feature = "smearor-commons-color")]
     pub fn with_color(color: &Color<f32>) -> Self {
-        Object::builder().property("rgba", RGBA::from(color)).build()
+        Object::builder().property(crate::property_name::RGBA.as_str(), RGBA::from(color)).build()
     }
 
     /// The selected color as `Color<f32>` (feature
