@@ -1,0 +1,6 @@
+/* The dimming, click-swallowing backdrop behind a SmearorDialog's
+   surface - the in-window equivalent of a modal toplevel's dimmed
+   parent. */
+smearor-dialog-backdrop {
+    background-color: alpha(black, 0.4);
+}

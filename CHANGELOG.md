@@ -9,6 +9,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The default stylesheet is installed at most once per process
+  (`ensure_default_css`), not once per dialog instance.
+
 ### Changed
 
+- The backdrop's CSS node is named `smearor-dialog-backdrop` (dashed,
+  namespaced); `SmearorDialog`, `SmearorOverlay` and
+  `SmearorColorSwatch` carry `smearor-dialog`, `smearor-overlay` and
+  `smearor-color-swatch` respectively.
+- The crate's default CSS moved into `src/css/default.css` and is
+  registered at `STYLE_PROVIDER_PRIORITY_FALLBACK`, so consumer themes
+  always win.
+- The picker dialogs' header chrome (`adw::HeaderBar` vs
+  `GtkHeaderBar`) is shared through `header::DialogHeader`.
+- User-facing strings are localized through the embedded Fluent
+  catalog (`i18n/{en,de}/main.ftl`, `smearor-commons-i18n`) instead of
+  per-file gettext helpers.
+
 ### Added
+
+- `adwaita` feature: libadwaita picker chrome (`adw::HeaderBar` +
+  `adw::WindowTitle`) plus a `smearor_dialog::adw` re-export for
+  `adw::init()`.
+- `smearor-commons-color` feature: `Color<f32>` accessors
+  (`with_color`/`color`/`set_color`) on `SmearorColorSwatch` and
+  `SmearorColorDialogButton`.
+- `SmearorColorSwatch` is now a public export.

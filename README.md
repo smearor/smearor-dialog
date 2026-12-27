@@ -43,6 +43,19 @@ dialog.present_within(&some_widget); // false when no overlay ancestor
 dialog.connect_closed(|_| { /* … */ });
 ```
 
+## Cargo features
+
+- `adwaita` — the picker dialogs' header strip switches from
+  `GtkHeaderBar` to `adw::HeaderBar` + `adw::WindowTitle` (slim
+  `default-decoration` variant). The crate re-exports
+  `smearor_dialog::adw` so consumers can call `adw::init()` (or use an
+  `adw::Application`) without pinning the libadwaita version.
+- `smearor-commons-color` — `Color<f32>` accessors
+  (`with_color`/`color`/`set_color`) on `SmearorColorSwatch` and
+  `SmearorColorDialogButton`, bridging
+  [`smearor-commons-color`](https://github.com/smearor/smearor-commons)'s
+  `Color<T>` to the `rgba` property.
+
 ## License
 
 MIT

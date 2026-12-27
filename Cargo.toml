@@ -1,0 +1,28 @@
+[package]
+name = "smearor-dialog"
+version = "0.1.0"
+description = "In-window modal dialogs for GTK4 - overlay-hosted dialogs that follow ancestor transformations (rotation, translucency) instead of separate toplevel windows"
+authors = ["Andreas Schaeffer <hanack@nooblounge.net>"]
+edition = "2024"
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/smearor/smearor-dialog"
+homepage = "https://smearor.io/"
+rust-version = "1.98.0"
+
+[features]
+default = []
+# `smearor-commons-color` bridge: `Color<f32>` accessors on the color widgets.
+smearor-commons-color = ["dep:smearor-commons-color"]
+# libadwaita chrome for the picker dialogs (`adw::HeaderBar`/`adw::WindowTitle`).
+adwaita = ["dep:libadwaita"]
+
+[dependencies]
+glib = "0.22"
+gtk4 = { version = "0.11", features = ["v4_12"] }
+futures-channel = "0.3"
+libadwaita = { version = "0.9.2", optional = true }
+smearor-commons-color = { git = "https://github.com/smearor/smearor-commons.git", features = ["gtk4"], optional = true }
+smearor-commons-i18n = { git = "https://github.com/smearor/smearor-commons.git" }
+
+[lints]
