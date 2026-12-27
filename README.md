@@ -1,5 +1,7 @@
 # smearor-dialog
 
+[![Book](https://img.shields.io/badge/book-mdBook-89fc00.svg)](https://smearor.github.io/smearor-dialog/book/)
+
 In-window modal dialogs for GTK4.
 
 `SmearorOverlay` is the dialog host: placed around a window's (or
@@ -24,6 +26,14 @@ Drop-in replacements for GTK4's async dialog family:
 Each drop-in falls back to its native toplevel counterpart when the
 parent is not inside a `SmearorOverlay` host. See `PATCHING.md` for
 the per-dialog patching recipes.
+
+The picker contents are also available standalone — `SmearorColorPicker`,
+`SmearorFontPicker`, `SmearorFilePicker` — for hosts that supply their
+own chrome: a floating-board `Card` embedding the picker via
+`FloatingBoard::add_dialog_card`, say. Each mirrors its live selection
+(`rgba`/`font-desc`, `file()`/`files()` on `activated`), emits
+`activated`/`cancelled`, and drops the `DialogHeader` for a footer
+action row when `show-header` is off.
 
 ## Usage
 

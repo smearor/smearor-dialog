@@ -1,0 +1,17 @@
+# Summary
+
+- [Introduction](./introduction.md)
+- [Usage](./usage.md)
+- [Architecture](./architecture.md)
+  - [Widget Anatomy](./architecture/anatomy.md)
+  - [Presentation](./architecture/presentation.md)
+  - [Styling](./architecture/styling.md)
+- [Pickers](./pickers.md)
+  - [Color](./pickers/color.md)
+  - [Font](./pickers/font.md)
+  - [File](./pickers/file.md)
+  - [Embedding](./pickers/embedding.md)
+- [i18n](./i18n.md)
+- [License](./license.md)
+- [Code of Conduct](./code-of-conduct.md)
+- [Security](./security.md)

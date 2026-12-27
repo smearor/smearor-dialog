@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 340" font-family="'Source Code Pro',ui-monospace,monospace">
+  <rect width="660" height="340" rx="14" fill="#0a0e16" stroke="#1c2433"/>
+
+  <text x="330" y="36" fill="#8b98ad" font-size="11" letter-spacing="2" text-anchor="middle">WIDGET ANATOMY — host, dialog, surface</text>
+
+  <!-- tree spine + elbows -->
+  <path d="M 74 70 L 74 246" stroke="#3a4560" stroke-width="1.2" fill="none"/>
+  <path d="M 74 100 L 94 100" stroke="#3a4560" stroke-width="1.2" fill="none"/>
+  <path d="M 74 140 L 94 140" stroke="#3a4560" stroke-width="1.2" fill="none"/>
+  <path d="M 94 140 L 94 246" stroke="#3a4560" stroke-width="1.2" fill="none"/>
+  <path d="M 94 180 L 114 180" stroke="#3a4560" stroke-width="1.2" fill="none"/>
+  <path d="M 94 220 L 114 220" stroke="#3a4560" stroke-width="1.2" fill="none"/>
+  <path d="M 114 220 L 114 246" stroke="#3a4560" stroke-width="1.2" fill="none"/>
+  <path d="M 114 246 L 134 246" stroke="#3a4560" stroke-width="1.2" fill="none"/>
+  <path d="M 134 246 L 134 272" stroke="#3a4560" stroke-width="1.2" fill="none"/>
+  <path d="M 134 272 L 154 272" stroke="#3a4560" stroke-width="1.2" fill="none"/>
+
+  <!-- SmearorOverlay -->
+  <rect x="94" y="70" width="190" height="26" rx="5" fill="#10151f" stroke="#00a1e4" stroke-width="1.5"/>
+  <text x="104" y="87" fill="#00a1e4" font-size="11">SmearorOverlay</text>
+  <text x="300" y="87" fill="#5a6577" font-size="9">smearor-overlay</text>
+  <text x="640" y="87" fill="#8b98ad" font-size="9" text-anchor="end">host</text>
+
+  <!-- content -->
+  <rect x="114" y="96" width="170" height="26" rx="5" fill="none" stroke="#3a4560" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="124" y="113" fill="#8b98ad" font-size="11">child (your content)</text>
+  <text x="300" y="113" fill="#5a6577" font-size="9">(unchanged)</text>
+  <text x="640" y="113" fill="#8b98ad" font-size="9" text-anchor="end">the app lives here</text>
+
+  <!-- SmearorDialog -->
+  <rect x="114" y="130" width="170" height="26" rx="5" fill="#10151f" stroke="#f5b700" stroke-width="1.5"/>
+  <text x="124" y="147" fill="#f5b700" font-size="11">SmearorDialog</text>
+  <text x="300" y="147" fill="#5a6577" font-size="9">smearor-dialog</text>
+  <text x="640" y="147" fill="#8b98ad" font-size="9" text-anchor="end">child · can-close · closed</text>
+
+  <!-- Backdrop -->
+  <rect x="134" y="166" width="150" height="26" rx="5" fill="#10151f" stroke="#5a6577" stroke-width="1.5"/>
+  <text x="144" y="183" fill="#8b98ad" font-size="10">SmearorDialogBackdrop</text>
+  <text x="300" y="183" fill="#5a6577" font-size="9">smearor-dialog-backdrop</text>
+  <text x="640" y="183" fill="#8b98ad" font-size="9" text-anchor="end">dims + blocks input</text>
+
+  <!-- Surface -->
+  <rect x="134" y="206" width="150" height="26" rx="5" fill="#10151f" stroke="#dc0073" stroke-width="1.5"/>
+  <text x="144" y="223" fill="#dc0073" font-size="10">SmearorDialogSurface</text>
+  <text x="300" y="223" fill="#5a6577" font-size="9">popover .background</text>
+  <text x="640" y="223" fill="#8b98ad" font-size="9" text-anchor="end">centered card</text>
+
+  <!-- Contents -->
+  <rect x="154" y="232" width="130" height="26" rx="5" fill="#10151f" stroke="#04e762" stroke-width="1.5"/>
+  <text x="164" y="249" fill="#04e762" font-size="9.5">SmearorDialogContents</text>
+  <text x="300" y="249" fill="#5a6577" font-size="9">contents</text>
+  <text x="640" y="249" fill="#8b98ad" font-size="9" text-anchor="end">GTK popover contract</text>
+
+  <!-- child -->
+  <rect x="174" y="258" width="110" height="26" rx="5" fill="none" stroke="#3a4560" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="184" y="275" fill="#8b98ad" font-size="10">child widget</text>
+  <text x="640" y="275" fill="#8b98ad" font-size="9" text-anchor="end">the dialog's content</text>
+
+  <text x="330" y="318" fill="#8b98ad" font-size="9.5" text-anchor="middle">surface + contents are created lazily on the first set_child()</text>
+</svg>
