@@ -7,7 +7,9 @@ use glib::derived_properties;
 use glib::prelude::*;
 use glib::subclass::prelude::*;
 use gtk4::Button;
+#[allow(deprecated)]
 use gtk4::FontChooserLevel;
+#[allow(deprecated)]
 use gtk4::FontChooserWidget;
 use gtk4::FontDialog;
 use gtk4::FontLevel;
@@ -200,9 +202,9 @@ mod tests {
     /// nearest `SmearorOverlay` ancestor.
     #[test]
     fn click_presents_dialog_in_overlay() {
-        if gtk4::init().is_err() {
+        let Some(_guard) = crate::test_support::gtk_guard() else {
             return;
-        }
+        };
         let overlay = SmearorOverlay::new();
         let button = SmearorFontDialogButton::new();
         overlay.set_child(Some(button.upcast_ref::<Widget>()));

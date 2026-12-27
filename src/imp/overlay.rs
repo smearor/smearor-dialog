@@ -114,9 +114,9 @@ mod tests {
     #[test]
     #[allow(deprecated)]
     fn children_get_allocated() {
-        if gtk4::init().is_err() {
+        let Some(_guard) = crate::test_support::gtk_guard() else {
             return;
-        }
+        };
         let window = Window::new();
         window.set_default_size(400, 300);
         let overlay = SmearorOverlay::new();

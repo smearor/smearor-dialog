@@ -33,6 +33,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `adw::WindowTitle`) plus a `smearor_dialog::adw` re-export for
   `adw::init()`.
 - `smearor-commons-color` feature: `Color<f32>` accessors
-  (`with_color`/`color`/`set_color`) on `SmearorColorSwatch` and
-  `SmearorColorDialogButton`.
+  (`with_color`/`color`/`set_color`) on `SmearorColorSwatch`,
+  `SmearorColorDialogButton` and `SmearorColorPicker`.
 - `SmearorColorSwatch` is now a public export.
+- `SmearorColorPicker`: the color-picking content
+  `SmearorColorDialogButton` wraps in a `SmearorDialog`, as a
+  standalone embeddable widget - e.g. as card content on a
+  floating-board. `rgba` mirrors the chooser's live selection;
+  `activated`/`cancelled` signals carry `_Select`/`_Cancel`. With
+  `show-header` off, the actions drop into a footer row for hosts
+  supplying their own title bar.
+- `test_support::gtk_guard` serializes GTK-touching unit tests;
+  previously concurrent widget construction raced GLib/GIO global
+  state (deadlocks, heap corruption, OOM-killed allocation bursts).

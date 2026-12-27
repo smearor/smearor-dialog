@@ -1,5 +1,6 @@
 pub mod backdrop;
 pub mod color_button;
+pub mod color_picker;
 pub mod contents;
 pub mod dialog;
 pub mod file_dialog;

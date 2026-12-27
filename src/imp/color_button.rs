@@ -1,23 +1,18 @@
+use crate::color_picker::SmearorColorPicker;
 use crate::dialog::SmearorDialog;
-use crate::header::DialogHeader;
-use crate::l10n::l10n;
-use crate::labels::Labels;
 use crate::swatch::SmearorColorSwatch;
 use glib::Properties;
 use glib::derived_properties;
 use glib::prelude::*;
 use glib::subclass::prelude::*;
 use gtk4::Button;
-use gtk4::ColorChooserWidget;
 use gtk4::ColorDialog;
-use gtk4::Orientation;
 use gtk4::Widget;
 use gtk4::Window;
 use gtk4::gdk::RGBA;
 use gtk4::gio::Cancellable;
 use gtk4::prelude::*;
 use gtk4::subclass::prelude::*;
-use smearor_commons_i18n::fl;
 use std::cell::RefCell;
 
 /// Implementation details of [`SmearorColorDialogButton`].
@@ -51,43 +46,30 @@ impl SmearorColorDialogButtonImpl {
         self.swatch.set_rgba(rgba);
     }
 
-    /// Presents a `GtkColorChooserWidget` inside a [`SmearorDialog`] on
+    /// Presents a [`SmearorColorPicker`] inside a [`SmearorDialog`] on
     /// the nearest `SmearorOverlay` ancestor; falls back to the native
     /// `GtkColorDialog` toplevel when there is none.
-    /// `GtkColorChooserWidget` is deprecated since GTK 4.10 but still the
-    /// only reusable in-process chooser widget GTK ships.
-    #[allow(deprecated)]
     fn present_picker(&self) {
         let button = self.obj();
-
-        let content = gtk4::Box::new(Orientation::Vertical, 0);
-        let header = DialogHeader::new(&fl!(l10n(), Labels::ColorDialogTitle), Some(&fl!(l10n(), Labels::DialogSelect)));
-        content.append(&header.widget);
-
-        let chooser = ColorChooserWidget::new();
-        chooser.set_rgba(&self.rgba());
-        content.append(&chooser);
-
-        let dialog = SmearorDialog::with_child(&content);
+        let picker = SmearorColorPicker::new(&self.rgba());
+        let dialog = SmearorDialog::with_child(&picker);
 
         let weak = dialog.downgrade();
-        header.cancel.connect_clicked(move |_| {
+        picker.connect_cancelled(move |_| {
             if let Some(dialog) = weak.upgrade() {
                 dialog.close();
             }
         });
-        if let Some(select) = header.accept {
-            let weak = dialog.downgrade();
-            let button_weak = button.downgrade();
-            select.connect_clicked(move |_| {
-                if let Some(button) = button_weak.upgrade() {
-                    button.set_rgba(chooser.rgba());
-                }
-                if let Some(dialog) = weak.upgrade() {
-                    dialog.close();
-                }
-            });
-        }
+        let weak = dialog.downgrade();
+        let button_weak = button.downgrade();
+        picker.connect_activated(move |picker| {
+            if let Some(button) = button_weak.upgrade() {
+                button.set_rgba(picker.rgba());
+            }
+            if let Some(dialog) = weak.upgrade() {
+                dialog.close();
+            }
+        });
 
         if !dialog.present_within(button.upcast_ref::<Widget>()) {
             self.present_native();
@@ -143,9 +125,9 @@ mod tests {
     /// nearest `SmearorOverlay` ancestor.
     #[test]
     fn click_presents_dialog_in_overlay() {
-        if gtk4::init().is_err() {
+        let Some(_guard) = crate::test_support::gtk_guard() else {
             return;
-        }
+        };
         let overlay = SmearorOverlay::new();
         let button = SmearorColorDialogButton::new();
         overlay.set_child(Some(button.upcast_ref::<Widget>()));
@@ -164,9 +146,9 @@ mod tests {
     /// `GtkColorDialog` fallback path).
     #[test]
     fn click_without_overlay_falls_back() {
-        if gtk4::init().is_err() {
+        let Some(_guard) = crate::test_support::gtk_guard() else {
             return;
-        }
+        };
         let button = SmearorColorDialogButton::new();
         button.emit_by_name::<()>("clicked", &[]);
     }

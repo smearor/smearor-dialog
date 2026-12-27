@@ -12,6 +12,7 @@ use glib::prelude::*;
 use glib::subclass::prelude::*;
 use gtk4::DialogError;
 use gtk4::FileChooserAction;
+#[allow(deprecated)]
 use gtk4::FileChooserWidget;
 use gtk4::FileFilter;
 use gtk4::Orientation;
@@ -311,9 +312,9 @@ mod tests {
     /// for this smoke test).
     #[test]
     fn choose_without_overlay_falls_back() {
-        if gtk4::init().is_err() {
+        let Some(_guard) = crate::test_support::gtk_guard() else {
             return;
-        }
+        };
         let dialog = SmearorFileDialog::new();
         let window = Window::new();
         drop(dialog.open_future(Some(&window)));

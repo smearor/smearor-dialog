@@ -24,6 +24,7 @@
 
 mod backdrop;
 mod color_button;
+mod color_picker;
 mod contents;
 mod css;
 mod dialog;
@@ -36,8 +37,11 @@ mod labels;
 mod overlay;
 mod surface;
 mod swatch;
+#[cfg(test)]
+mod test_support;
 
 pub use color_button::SmearorColorDialogButton;
+pub use color_picker::SmearorColorPicker;
 pub use dialog::SmearorDialog;
 pub use file_dialog::SmearorFileDialog;
 pub use font_button::SmearorFontDialogButton;
