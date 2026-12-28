@@ -27,6 +27,7 @@ use gtk4::Picture;
 use gtk4::Widget;
 use gtk4::Window;
 use gtk4::gdk::Texture;
+use gtk4::gdk_pixbuf::Pixbuf;
 use gtk4::gio;
 use gtk4::gio::Cancellable;
 use gtk4::gio::File;
@@ -331,12 +332,22 @@ impl SmearorFilePickerImpl {
         let weak = self.obj().downgrade();
         MainContext::default().spawn_local(async move {
             let decode = file.clone();
-            let texture = gio::spawn_blocking(move || Texture::from_file(&decode)).await;
+            // The decode lands at preview scale: `from_file` would
+            // hand the pane the texture's natural size (wallpapers
+            // run into thousands of pixels) and inflate the dialog.
+            let texture = gio::spawn_blocking(move || {
+                decode
+                    .path()
+                    .and_then(|path| Pixbuf::from_file_at_scale(&path, PREVIEW_PANE_WIDTH * 2, PREVIEW_PICTURE_HEIGHT * 2, true).ok())
+                    .map(|pixbuf| Texture::for_pixbuf(&pixbuf))
+                    .or_else(|| Texture::from_file(&decode).ok())
+            })
+            .await;
             if let Some(picker) = weak.upgrade() {
                 let imp = picker.imp();
                 if imp.previewed.borrow().as_ref().is_some_and(|previewed| previewed.equal(&file)) {
                     match texture {
-                        Ok(Ok(texture)) => {
+                        Ok(Some(texture)) => {
                             picture.set_paintable(Some(&texture));
                             preview_box.set_visible(true);
                         }
