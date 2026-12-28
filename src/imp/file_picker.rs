@@ -1,7 +1,8 @@
 use crate::header::DialogHeader;
 use crate::l10n::l10n;
 use crate::labels::Labels;
-use glib::{GString, MainContext};
+use glib::GString;
+use glib::MainContext;
 use glib::Properties;
 use glib::derived_properties;
 use glib::prelude::*;
@@ -25,7 +26,7 @@ use gtk4::Orientation;
 use gtk4::Picture;
 use gtk4::Widget;
 use gtk4::Window;
-use gtk4::gdk;
+use gtk4::gdk::Texture;
 use gtk4::gio;
 use gtk4::gio::Cancellable;
 use gtk4::gio::File;
@@ -42,7 +43,6 @@ use smearor_commons_i18n::fl;
 use std::cell::Cell;
 use std::cell::RefCell;
 use std::sync::LazyLock;
-use gtk4::gdk::Texture;
 
 /// Implementation details of [`SmearorFilePicker`].
 ///
