@@ -1,3 +1,4 @@
+pub mod alert_picker;
 pub mod backdrop;
 pub mod color_button;
 pub mod color_picker;
@@ -10,3 +11,4 @@ pub mod font_picker;
 pub mod overlay;
 pub mod surface;
 pub mod swatch;
+pub mod text_picker;

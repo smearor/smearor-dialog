@@ -28,7 +28,8 @@ parent is not inside a `SmearorOverlay` host. See `PATCHING.md` for
 the per-dialog patching recipes.
 
 The picker contents are also available standalone — `SmearorColorPicker`,
-`SmearorFontPicker`, `SmearorFilePicker` — for hosts that supply their
+`SmearorFontPicker`, `SmearorFilePicker`, `SmearorAlertPicker`,
+`SmearorTextPicker` — for hosts that supply their
 own chrome: a floating-board `Card` embedding the picker via
 `FloatingBoard::add_dialog_card`, say. Each mirrors its live selection
 (`rgba`/`font-desc`, `file()`/`files()` on `activated`), emits

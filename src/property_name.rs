@@ -50,3 +50,20 @@ pub const DEFAULT_FILTER: PspecName<'static> = PspecName::new("default-filter");
 /// `show-count` - whether the count line below the chooser shows how
 /// many files in the current folder match the active filter.
 pub const SHOW_COUNT: PspecName<'static> = PspecName::new("show-count");
+/// `body` - the alert's message text (`SmearorAlertPicker`).
+pub const BODY: PspecName<'static> = PspecName::new("body");
+/// `body-use-markup` - whether `body` is Pango markup.
+pub const BODY_USE_MARKUP: PspecName<'static> = PspecName::new("body-use-markup");
+/// `response` - the alert response id the last confirm/dismiss stands
+/// for (`SmearorAlertPicker`, read-only).
+pub const RESPONSE: PspecName<'static> = PspecName::new("response");
+/// `text` - the entered text (`SmearorTextPicker`).
+pub const TEXT: PspecName<'static> = PspecName::new("text");
+/// `placeholder-text` - the entry's placeholder (`SmearorTextPicker`).
+pub const PLACEHOLDER_TEXT: PspecName<'static> = PspecName::new("placeholder-text");
+/// `requires-text` - whether a non-empty text is required for accept
+/// (`SmearorTextPicker`).
+pub const REQUIRES_TEXT: PspecName<'static> = PspecName::new("requires-text");
+/// `show-preview` - whether the file picker shows a preview pane for
+/// the selected image (`SmearorFilePicker`).
+pub const SHOW_PREVIEW: PspecName<'static> = PspecName::new("show-preview");

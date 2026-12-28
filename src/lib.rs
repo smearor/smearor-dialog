@@ -22,6 +22,7 @@
 //! Each drop-in falls back to its native toplevel counterpart when
 //! the parent is not inside a [`SmearorOverlay`] host.
 
+mod alert_picker;
 mod backdrop;
 mod color_button;
 mod color_picker;
@@ -43,7 +44,10 @@ mod surface;
 mod swatch;
 #[cfg(test)]
 mod test_support;
+mod text_picker;
 
+pub use alert_picker::ResponseAppearance;
+pub use alert_picker::SmearorAlertPicker;
 pub use color_button::SmearorColorDialogButton;
 pub use color_picker::SmearorColorPicker;
 pub use dialog::SmearorDialog;
@@ -53,6 +57,7 @@ pub use font_button::SmearorFontDialogButton;
 pub use font_picker::SmearorFontPicker;
 pub use overlay::SmearorOverlay;
 pub use swatch::SmearorColorSwatch;
+pub use text_picker::SmearorTextPicker;
 
 /// libadwaita, re-exported for consumers building with the `adwaita`
 /// feature so they can call `adw::init()` without depending on the

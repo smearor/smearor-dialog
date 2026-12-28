@@ -6,7 +6,10 @@
 //! Run with `cargo run --example interactive_demo`; add
 //! `--features adwaita` for libadwaita dialog chrome.
 
+use glib::UserDirectory;
+use glib::home_dir;
 use glib::prelude::*;
+use glib::user_special_dir;
 use gtk4::Align;
 use gtk4::Application;
 use gtk4::ApplicationWindow;
@@ -19,15 +22,17 @@ use gtk4::Widget;
 use gtk4::gdk::RGBA;
 use gtk4::gio::File;
 use gtk4::prelude::*;
+use smearor_dialog::ResponseAppearance;
+use smearor_dialog::SmearorAlertPicker;
 use smearor_dialog::SmearorColorDialogButton;
 use smearor_dialog::SmearorDialog;
 use smearor_dialog::SmearorFileDialog;
 use smearor_dialog::SmearorFilePicker;
 use smearor_dialog::SmearorFontDialogButton;
 use smearor_dialog::SmearorOverlay;
+use smearor_dialog::SmearorTextPicker;
 use std::cell::RefCell;
 use std::rc::Rc;
-use glib::{user_special_dir, UserDirectory, home_dir};
 
 fn main() -> glib::ExitCode {
     #[cfg(feature = "adwaita")]
@@ -62,6 +67,10 @@ fn main() -> glib::ExitCode {
         // remembers `current_folder` and reopens where the user left
         // off - cancel included.
         let browse_button = Button::with_label("Browse (remembers folder)…");
+        // The alert type: body + id-keyed responses.
+        let alert_button = Button::with_label("Alert…");
+        // The text input: a single-line name prompt.
+        let name_button = Button::with_label("Name…");
         // Any widget content can be a dialog.
         let custom_button = Button::with_label("Custom Content…");
         let status = Label::new(Some("Pick something…"));
@@ -73,6 +82,8 @@ fn main() -> glib::ExitCode {
             open_button.upcast_ref(),
             folder_button.upcast_ref(),
             browse_button.upcast_ref(),
+            alert_button.upcast_ref(),
+            name_button.upcast_ref(),
             custom_button.upcast_ref(),
             status.upcast_ref(),
         ] {
@@ -123,6 +134,7 @@ fn main() -> glib::ExitCode {
             let last_folder = last_folder.clone();
             move |button| {
                 let picker = SmearorFilePicker::new(FileChooserAction::Open);
+                picker.set_show_preview(true);
                 let start = last_folder
                     .borrow()
                     .clone()
@@ -163,6 +175,70 @@ fn main() -> glib::ExitCode {
                             Some(folder) => format!("Cancelled; reopens in {folder}"),
                             None => "Cancelled".to_string(),
                         });
+                    }
+                });
+                dialog.present_within(button.upcast_ref::<Widget>());
+            }
+        });
+        alert_button.connect_clicked({
+            let status = status.clone();
+            move |button| {
+                let picker = SmearorAlertPicker::with_content("Delete photo card?", "The card leaves the desk - the photo stays on disk.");
+                picker.add_response("cancel", "_Cancel");
+                picker.add_response("delete", "_Delete");
+                picker.set_response_appearance("delete", ResponseAppearance::Destructive);
+                picker.set_default_response(Some("delete"));
+                picker.set_close_response(Some("cancel"));
+                let dialog = SmearorDialog::with_child(&picker);
+                for connect in [true, false] {
+                    let dialog = dialog.downgrade();
+                    let status = status.clone();
+                    if connect {
+                        picker.connect_activated(move |picker| {
+                            status.set_text(&format!("Alert: {}", picker.response().map(|id| id.to_string()).unwrap_or_default()));
+                            if let Some(dialog) = dialog.upgrade() {
+                                dialog.close();
+                            }
+                        });
+                    } else {
+                        picker.connect_cancelled(move |picker| {
+                            status.set_text(&format!(
+                                "Alert dismissed: {}",
+                                picker.response().map(|id| id.to_string()).unwrap_or_else(|| "cancel".to_string())
+                            ));
+                            if let Some(dialog) = dialog.upgrade() {
+                                dialog.close();
+                            }
+                        });
+                    }
+                }
+                dialog.present_within(button.upcast_ref::<Widget>());
+            }
+        });
+        name_button.connect_clicked({
+            let status = status.clone();
+            move |button| {
+                let picker = SmearorTextPicker::with_content("Save as", "Fauna");
+                picker.set_placeholder_text(Some("Profile name"));
+                let dialog = SmearorDialog::with_child(&picker);
+                picker.connect_activated({
+                    let dialog = dialog.downgrade();
+                    let status = status.clone();
+                    move |picker| {
+                        status.set_text(&format!("Name: {}", picker.text()));
+                        if let Some(dialog) = dialog.upgrade() {
+                            dialog.close();
+                        }
+                    }
+                });
+                picker.connect_cancelled({
+                    let dialog = dialog.downgrade();
+                    let status = status.clone();
+                    move |_| {
+                        status.set_text("Name: cancelled");
+                        if let Some(dialog) = dialog.upgrade() {
+                            dialog.close();
+                        }
                     }
                 });
                 dialog.present_within(button.upcast_ref::<Widget>());

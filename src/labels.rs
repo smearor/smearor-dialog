@@ -15,5 +15,6 @@ smearor_commons_i18n::l10n_keys! {
         FileDialogTitleSelectFolders = "file-dialog-title-select-folders",
         FilePickerCount = "file-picker-count",
         FontDialogTitle = "font-dialog-title",
+        TextDialogTitle = "text-dialog-title",
     }
 }

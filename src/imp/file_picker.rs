@@ -1,7 +1,7 @@
 use crate::header::DialogHeader;
 use crate::l10n::l10n;
 use crate::labels::Labels;
-use glib::GString;
+use glib::{GString, MainContext};
 use glib::Properties;
 use glib::derived_properties;
 use glib::prelude::*;
@@ -10,6 +10,8 @@ use glib::subclass::prelude::*;
 use gtk4::Align;
 use gtk4::Box;
 use gtk4::Button;
+use gtk4::ColumnView;
+use gtk4::ContentFit;
 use gtk4::CustomFilter;
 use gtk4::DirectoryList;
 use gtk4::FileChooserAction;
@@ -20,8 +22,11 @@ use gtk4::FilterChange;
 use gtk4::FilterListModel;
 use gtk4::Label;
 use gtk4::Orientation;
+use gtk4::Picture;
 use gtk4::Widget;
 use gtk4::Window;
+use gtk4::gdk;
+use gtk4::gio;
 use gtk4::gio::Cancellable;
 use gtk4::gio::File;
 use gtk4::gio::FileInfo;
@@ -30,12 +35,14 @@ use gtk4::gio::FileType;
 use gtk4::gio::ListModel;
 use gtk4::gio::SimpleAction;
 use gtk4::gio::SimpleActionGroup;
+use gtk4::pango::EllipsizeMode;
 use gtk4::prelude::*;
 use gtk4::subclass::prelude::*;
 use smearor_commons_i18n::fl;
 use std::cell::Cell;
 use std::cell::RefCell;
 use std::sync::LazyLock;
+use gtk4::gdk::Texture;
 
 /// Implementation details of [`SmearorFilePicker`].
 ///
@@ -101,6 +108,11 @@ pub struct SmearorFilePickerImpl {
     #[property(get, set = Self::set_show_count)]
     show_count: Cell<bool>,
 
+    /// Whether a preview pane beside the chooser shows the selected
+    /// image (filename included). Disabled by default.
+    #[property(get, set = Self::set_show_preview)]
+    show_preview: Cell<bool>,
+
     /// The embedded GTK chooser widget, built in `constructed` once
     /// the construct-only `action` is known.
     #[allow(deprecated)]
@@ -133,6 +145,19 @@ pub struct SmearorFilePickerImpl {
     /// The folder `count_list` currently lists - `subtitle` notifies
     /// fire on mode switches too, skip repointing on equal folders.
     counted_folder: RefCell<Option<File>>,
+    /// The horizontal split carrying chooser and preview pane -
+    /// rebuild_chrome's anchor where the chooser used to sit.
+    content_box: RefCell<Option<Box>>,
+    /// The preview pane (picture over filename), visible while
+    /// `show-preview` is on and a previewable image is selected.
+    preview_box: RefCell<Option<Box>>,
+    /// The selected image's scaled preview.
+    preview_picture: RefCell<Option<Picture>>,
+    /// The selected file's basename under the picture.
+    preview_name: RefCell<Option<Label>>,
+    /// The file the in-flight preview load stands for - a selection
+    /// change drops stale loads' textures.
+    previewed: RefCell<Option<File>>,
 }
 
 impl SmearorFilePickerImpl {
@@ -166,6 +191,7 @@ impl Default for SmearorFilePickerImpl {
             default_filter: RefCell::new(None),
             show_header: Cell::new(true),
             show_count: Cell::new(false),
+            show_preview: Cell::new(false),
             chooser: RefCell::new(None),
             header: RefCell::new(None),
             footer: RefCell::new(None),
@@ -177,6 +203,11 @@ impl Default for SmearorFilePickerImpl {
             count_model: RefCell::new(None),
             count_label: RefCell::new(None),
             counted_folder: RefCell::new(None),
+            content_box: RefCell::new(None),
+            preview_box: RefCell::new(None),
+            preview_picture: RefCell::new(None),
+            preview_name: RefCell::new(None),
+            previewed: RefCell::new(None),
         }
     }
 }
@@ -267,6 +298,60 @@ impl SmearorFilePickerImpl {
     fn set_show_count(&self, show_count: bool) {
         self.show_count.set(show_count);
         self.update_count_label();
+    }
+
+    fn set_show_preview(&self, show_preview: bool) {
+        self.show_preview.set(show_preview);
+        self.update_preview();
+    }
+
+    /// Mirrors the chooser's selection onto the preview pane: an
+    /// image file previews scaled over its basename, everything else
+    /// (no selection, folders, non-images) hides the pane. The
+    /// texture loads async; a selection change discards stale loads.
+    #[allow(deprecated)]
+    fn update_preview(&self) {
+        let (Some(preview_box), Some(picture), Some(name)) =
+            (self.preview_box.borrow().clone(), self.preview_picture.borrow().clone(), self.preview_name.borrow().clone())
+        else {
+            return;
+        };
+        let file = self.chooser.borrow().as_ref().and_then(|chooser| chooser.file());
+        *self.previewed.borrow_mut() = file.clone();
+        let Some(file) = file.filter(|file| self.show_preview.get() && Self::is_image(file)) else {
+            preview_box.set_visible(false);
+            return;
+        };
+        if let Some(basename) = file
+            .basename()
+            .and_then(|path| path.file_name().map(|name| name.to_string_lossy().into_owned()))
+        {
+            name.set_text(&basename);
+        }
+        let weak = self.obj().downgrade();
+        MainContext::default().spawn_local(async move {
+            let decode = file.clone();
+            let texture = gio::spawn_blocking(move || Texture::from_file(&decode)).await;
+            if let Some(picker) = weak.upgrade() {
+                let imp = picker.imp();
+                if imp.previewed.borrow().as_ref().is_some_and(|previewed| previewed.equal(&file)) {
+                    match texture {
+                        Ok(Ok(texture)) => {
+                            picture.set_paintable(Some(&texture));
+                            preview_box.set_visible(true);
+                        }
+                        _ => preview_box.set_visible(false),
+                    }
+                }
+            }
+        });
+    }
+
+    /// Whether `file` is a regular image file - the preview pane's
+    /// inclusion test.
+    fn is_image(file: &File) -> bool {
+        file.query_info("standard::content-type,standard::type", FileQueryInfoFlags::NONE, Cancellable::NONE)
+            .is_ok_and(|info| info.file_type() == FileType::Regular && info.content_type().is_some_and(|content_type| content_type.starts_with("image/")))
     }
 
     /// Repoints the count listing at the chooser's current folder and
@@ -370,7 +455,7 @@ impl SmearorFilePickerImpl {
     #[allow(deprecated)]
     fn rebuild_chrome(&self) {
         let picker = self.obj();
-        let Some(chooser) = self.chooser.borrow().clone() else {
+        let Some(content_box) = self.content_box.borrow().clone() else {
             return;
         };
         if picker.is_mapped() {
@@ -388,12 +473,14 @@ impl SmearorFilePickerImpl {
         let accept_label = self.accept_label.borrow().clone().unwrap_or_else(|| fl!(l10n(), Labels::DialogSelect).into());
         let (cancel, accept) = if self.show_header.get() {
             let header = DialogHeader::new(&self.resolved_title(), Some(&accept_label));
-            header.widget.insert_before(picker.upcast_ref::<Widget>(), Some(chooser.upcast_ref::<Widget>()));
+            header
+                .widget
+                .insert_before(picker.upcast_ref::<Widget>(), Some(content_box.upcast_ref::<Widget>()));
             // The count line sits under the chooser as its own row when
             // there is no footer to take it.
             if let Some(count_label) = self.count_label.borrow().as_ref() {
                 count_label.set_halign(Align::Center);
-                count_label.insert_after(picker.upcast_ref::<Widget>(), Some(chooser.upcast_ref::<Widget>()));
+                count_label.insert_after(picker.upcast_ref::<Widget>(), Some(content_box.upcast_ref::<Widget>()));
             }
             let bar = (header.cancel.clone(), header.accept.clone());
             *self.header.borrow_mut() = Some(header);
@@ -497,8 +584,47 @@ impl ObjectImpl for SmearorFilePickerImpl {
             chooser.set_current_name(name.as_str());
         }
         chooser.set_vexpand(true);
-        picker.append(&chooser);
+        chooser.set_hexpand(true);
+        // The chooser sits beside the `show-preview` pane in a
+        // horizontal split - the split is rebuild_chrome's anchor
+        // where the chooser used to be appended directly.
+        let content_box = Box::new(Orientation::Horizontal, 0);
+        content_box.append(&chooser);
+        let preview_picture = Picture::new();
+        preview_picture.set_content_fit(ContentFit::Contain);
+        preview_picture.set_vexpand(true);
+        let preview_name = Label::new(None);
+        preview_name.set_ellipsize(EllipsizeMode::Middle);
+        preview_name.set_max_width_chars(24);
+        let preview_box = Box::new(Orientation::Vertical, 6);
+        preview_box.set_margin_start(12);
+        preview_box.set_margin_end(6);
+        preview_box.set_size_request(PREVIEW_PANE_WIDTH, -1);
+        preview_box.set_visible(false);
+        preview_box.append(&preview_picture);
+        preview_box.append(&preview_name);
+        content_box.append(&preview_box);
+        picker.append(&content_box);
+        *self.content_box.borrow_mut() = Some(content_box);
+        *self.preview_box.borrow_mut() = Some(preview_box);
+        *self.preview_picture.borrow_mut() = Some(preview_picture);
+        *self.preview_name.borrow_mut() = Some(preview_name);
         *self.chooser.borrow_mut() = Some(chooser.clone());
+        // GTK4 emits no `notify::file` - the preview instead follows
+        // the chooser's internal selection model, which GTK creates
+        // once and only swaps on `select-multiple` changes.
+        if let Some(view) = find_descendant::<ColumnView>(chooser.upcast_ref())
+            && let Some(model) = view.model()
+        {
+            model.connect_selection_changed({
+                let weak = picker.downgrade();
+                move |_, _, _| {
+                    if let Some(picker) = weak.upgrade() {
+                        picker.imp().update_preview();
+                    }
+                }
+            });
+        }
 
         // The `show-count` line: an async listing of the shown folder,
         // filtered down to the files the chooser itself would accept.
@@ -577,6 +703,9 @@ impl BoxImpl for SmearorFilePickerImpl {}
 /// and subdirectories.
 const COUNT_ATTRIBUTES: &str = "standard::name,standard::type,standard::is-hidden,standard::content-type";
 
+/// The preview pane's fixed width - the chooser takes the rest.
+const PREVIEW_PANE_WIDTH: i32 = 220;
+
 /// Reads the selected file(s) off the embedded chooser; for save mode
 /// a typed name resolves against the current folder.
 #[allow(deprecated)]
@@ -602,6 +731,96 @@ fn collect_files(chooser: &FileChooserWidget, action: FileChooserAction, select_
     Vec::new()
 }
 
+/// The first descendant of `T`'s type in `widget`'s tree - used to
+/// reach the chooser's internal `GtkColumnView`.
+fn find_descendant<T: IsA<Widget>>(widget: &Widget) -> Option<T> {
+    let mut child = widget.first_child();
+    while let Some(current) = child {
+        if let Ok(found) = current.clone().downcast::<T>() {
+            return Some(found);
+        }
+        if let Some(found) = find_descendant::<T>(&current) {
+            return Some(found);
+        }
+        child = current.next_sibling();
+    }
+    None
+}
+
 fn model_to_files(model: &ListModel) -> Vec<File> {
     (0..model.n_items()).filter_map(|index| model.item(index).and_downcast::<File>()).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::file_picker::SmearorFilePicker;
+    use std::time::Duration;
+
+    /// `show-preview` surfaces the pane once a selected image decodes;
+    /// a folder selection hides it again.
+    #[allow(deprecated)]
+    #[test]
+    fn show_preview_surfaces_image_preview() {
+        let Some(_guard) = crate::test_support::gtk_guard() else {
+            return;
+        };
+        // A 1x1 transparent PNG.
+        const PNG: &[u8] = &[
+            0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+            0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4, 0x89, 0x00, 0x00, 0x00, 0x0b, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0x60, 0x00, 0x02, 0x00,
+            0x00, 0x05, 0x00, 0x01, 0x7a, 0x5e, 0xab, 0x3f, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+        ];
+        let path = std::env::temp_dir().join("smearor-preview-probe.png");
+        if std::fs::write(&path, PNG).is_err() {
+            return;
+        }
+        let picker = SmearorFilePicker::new(FileChooserAction::Open);
+        picker.set_show_preview(true);
+        let imp = picker.imp();
+        let Some(chooser) = imp.chooser.borrow().clone() else {
+            return;
+        };
+        // The chooser only accepts a selection once it is mapped.
+        let window = gtk4::Window::new();
+        window.set_child(Some(&picker));
+        window.present();
+        let context = glib::MainContext::default();
+        for _ in 0..100 {
+            while context.pending() {
+                context.iteration(false);
+            }
+            if chooser.file().is_some() {
+                break;
+            }
+            let _ = chooser.set_file(&File::for_path(&path));
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        for _ in 0..100 {
+            while context.pending() {
+                context.iteration(false);
+            }
+            if imp.preview_picture.borrow().as_ref().is_some_and(|picture| picture.paintable().is_some()) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let pane = imp.preview_box.borrow().clone().expect("preview pane missing");
+        assert!(pane.get_visible(), "preview pane stayed hidden for an image pick");
+        assert!(
+            imp.preview_picture.borrow().as_ref().is_some_and(|picture| picture.paintable().is_some()),
+            "preview texture did not decode"
+        );
+        assert_eq!(
+            imp.preview_name.borrow().as_ref().map(|name| name.text().to_string()).as_deref(),
+            Some("smearor-preview-probe.png")
+        );
+        // A folder selection hides the pane again.
+        let _ = chooser.set_file(&File::for_path(std::env::temp_dir()));
+        while context.pending() {
+            context.iteration(false);
+        }
+        assert!(!pane.get_visible(), "preview pane stayed visible for a folder pick");
+        window.close();
+    }
 }

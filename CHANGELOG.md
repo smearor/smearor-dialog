@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `SmearorAlertPicker`: the `AdwAlertDialog` counterpart - a `title`
+  and `body` (`body-use-markup`) over a row of id-keyed response
+  buttons (`add_response`, `set_response_appearance`,
+  `set_default_response`, `set_close_response`). A response click
+  records its id in `response` and emits `activated`; the close
+  response and `_Cancel` emit `cancelled`.
+- `SmearorTextPicker`: a single-line text input ("save as",
+  "rename") - `text` mirrors the entry live, `placeholder-text`,
+  `requires-text` (default) keeps accept insensitive while empty.
+  `activated` fires on accept or Enter, `cancelled` on `_Cancel`.
+- `SmearorFilePicker` gained `show-preview`: a preview pane next to
+  the chooser showing the selected image (scaled to fit, with its
+  basename) - hidden for folders, non-images and empty selections.
+  The texture decodes off the main loop.
 - `SmearorFilePicker` gained `show-count`: a count line listing how
   many files in the current folder match the active filter (hidden
   entries and subdirectories never count). It renders left-aligned in
