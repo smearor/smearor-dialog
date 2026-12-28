@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `SmearorFilePicker` gained `show-count`: a count line listing how
+  many files in the current folder match the active filter (hidden
+  entries and subdirectories never count). It renders left-aligned in
+  the footer action row, or under the chooser while `show-header` is
+  on. The count follows folder navigation, filter switching and
+  file-system changes via a monitored `GtkDirectoryList`; it
+  disappears in views without a folder (recent/search).
+
 ### Fixed
 
 - The default stylesheet is installed at most once per process

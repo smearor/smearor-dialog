@@ -10,15 +10,21 @@ use glib::subclass::prelude::*;
 use gtk4::Align;
 use gtk4::Box;
 use gtk4::Button;
+use gtk4::CustomFilter;
+use gtk4::DirectoryList;
 use gtk4::FileChooserAction;
 #[allow(deprecated)]
 use gtk4::FileChooserWidget;
 use gtk4::FileFilter;
+use gtk4::FilterChange;
+use gtk4::FilterListModel;
+use gtk4::Label;
 use gtk4::Orientation;
 use gtk4::Widget;
 use gtk4::Window;
 use gtk4::gio::Cancellable;
 use gtk4::gio::File;
+use gtk4::gio::FileInfo;
 use gtk4::gio::FileQueryInfoFlags;
 use gtk4::gio::FileType;
 use gtk4::gio::ListModel;
@@ -89,6 +95,12 @@ pub struct SmearorFilePickerImpl {
     #[property(get, set = Self::set_show_header)]
     show_header: Cell<bool>,
 
+    /// Whether a count line below the chooser shows how many files in
+    /// the current folder match the active filter (hidden files and
+    /// subdirectories never count). Disabled by default.
+    #[property(get, set = Self::set_show_count)]
+    show_count: Cell<bool>,
+
     /// The embedded GTK chooser widget, built in `constructed` once
     /// the construct-only `action` is known.
     #[allow(deprecated)]
@@ -105,6 +117,22 @@ pub struct SmearorFilePickerImpl {
     previous_default: RefCell<Option<Widget>>,
     /// The file(s) collected on the latest `activated` emission.
     selected: RefCell<Vec<File>>,
+    /// The async directory listing behind the count line - repointed
+    /// at the chooser's `current-folder` on every `subtitle` notify
+    /// (GTK emits it after each successful browse and mode switch).
+    count_list: RefCell<Option<DirectoryList>>,
+    /// The filter applied to the listing: non-hidden non-directories
+    /// accepted by the chooser's current `FileFilter`.
+    count_filter: RefCell<Option<CustomFilter>>,
+    /// The filtered view over `count_list` - the count line reads its
+    /// `n_items`; kept so the model outlives `constructed`.
+    count_model: RefCell<Option<FilterListModel>>,
+    /// The count line - visible while `show-count` and a real folder
+    /// is shown (recent/search views report no `current-folder`).
+    count_label: RefCell<Option<Label>>,
+    /// The folder `count_list` currently lists - `subtitle` notifies
+    /// fire on mode switches too, skip repointing on equal folders.
+    counted_folder: RefCell<Option<File>>,
 }
 
 impl SmearorFilePickerImpl {
@@ -127,12 +155,18 @@ impl Default for SmearorFilePickerImpl {
             filters: RefCell::new(None),
             default_filter: RefCell::new(None),
             show_header: Cell::new(true),
+            show_count: Cell::new(false),
             chooser: RefCell::new(None),
             header: RefCell::new(None),
             footer: RefCell::new(None),
             accept: RefCell::new(None),
             previous_default: RefCell::new(None),
             selected: RefCell::new(Vec::new()),
+            count_list: RefCell::new(None),
+            count_filter: RefCell::new(None),
+            count_model: RefCell::new(None),
+            count_label: RefCell::new(None),
+            counted_folder: RefCell::new(None),
         }
     }
 }
@@ -181,6 +215,47 @@ impl SmearorFilePickerImpl {
     fn set_show_header(&self, show_header: bool) {
         self.show_header.set(show_header);
         self.rebuild_chrome();
+    }
+
+    fn set_show_count(&self, show_count: bool) {
+        self.show_count.set(show_count);
+        self.update_count_label();
+    }
+
+    /// Repoints the count listing at the chooser's current folder and
+    /// refreshes the count line's visibility. Wired to the chooser's
+    /// `notify::subtitle` - the one property GTK notifies after every
+    /// browse and mode switch (`current-folder` carries no notify).
+    #[allow(deprecated)]
+    fn update_count_target(&self) {
+        let list_ref = self.count_list.borrow();
+        let Some(list) = list_ref.as_ref() else {
+            return;
+        };
+        let folder = self.chooser.borrow().as_ref().and_then(|chooser| chooser.current_folder());
+        if *self.counted_folder.borrow() == folder {
+            self.update_count_label();
+            return;
+        }
+        *self.counted_folder.borrow_mut() = folder.clone();
+        list.set_file(folder.as_ref());
+        self.update_count_label();
+    }
+
+    /// Writes the count line text and visibility from the filtered
+    /// listing's item count.
+    fn update_count_label(&self) {
+        let label_ref = self.count_label.borrow();
+        let Some(label) = label_ref.as_ref() else {
+            return;
+        };
+        let visible = self.show_count.get() && self.counted_folder.borrow().is_some();
+        label.set_visible(visible);
+        if let Some(model) = self.count_model.borrow().as_ref()
+            && visible
+        {
+            label.set_label(&fl!(l10n(), Labels::FilePickerCount, count = model.n_items() as usize));
+        }
     }
 
     /// Confirms the current selection: collects the chooser's file(s)
@@ -267,13 +342,32 @@ impl SmearorFilePickerImpl {
         let (cancel, accept) = if self.show_header.get() {
             let header = DialogHeader::new(&self.resolved_title(), Some(&accept_label));
             header.widget.insert_before(picker.upcast_ref::<Widget>(), Some(chooser.upcast_ref::<Widget>()));
+            // The count line sits under the chooser as its own row when
+            // there is no footer to take it.
+            if let Some(count_label) = self.count_label.borrow().as_ref() {
+                count_label.set_halign(Align::Center);
+                count_label.insert_after(picker.upcast_ref::<Widget>(), Some(chooser.upcast_ref::<Widget>()));
+            }
             let bar = (header.cancel.clone(), header.accept.clone());
             *self.header.borrow_mut() = Some(header);
             bar
         } else {
             let footer = Box::new(Orientation::Horizontal, 6);
-            footer.set_halign(Align::End);
+            footer.set_hexpand(true);
             footer.set_margin_top(6);
+            // The count line becomes the footer's left-aligned lead
+            // item; a permanent spacer keeps the action buttons right
+            // even while the count is hidden (recent/search views).
+            if let Some(count_label) = self.count_label.borrow().as_ref() {
+                if count_label.parent().is_some() {
+                    count_label.unparent();
+                }
+                count_label.set_halign(Align::Start);
+                footer.append(count_label);
+            }
+            let spacer = Box::new(Orientation::Horizontal, 0);
+            spacer.set_hexpand(true);
+            footer.append(&spacer);
             let cancel = Button::with_mnemonic(&fl!(l10n(), Labels::DialogCancel));
             let accept = Button::with_mnemonic(&accept_label);
             accept.add_css_class("suggested-action");
@@ -358,6 +452,53 @@ impl ObjectImpl for SmearorFilePickerImpl {
         chooser.set_vexpand(true);
         picker.append(&chooser);
         *self.chooser.borrow_mut() = Some(chooser.clone());
+
+        // The `show-count` line: an async listing of the shown folder,
+        // filtered down to the files the chooser itself would accept.
+        // `monitored` keeps the count live while the card stays open.
+        let count_label = Label::new(None);
+        count_label.add_css_class("dim-label");
+        count_label.set_visible(false);
+        picker.append(&count_label);
+        *self.count_label.borrow_mut() = Some(count_label.clone());
+        let count_list = DirectoryList::new(Some(COUNT_ATTRIBUTES), chooser.current_folder().as_ref());
+        count_list.set_monitored(true);
+        let count_filter = CustomFilter::new({
+            let chooser = chooser.clone();
+            move |item| {
+                let Some(info) = item.downcast_ref::<FileInfo>() else {
+                    return false;
+                };
+                !info.is_hidden() && info.file_type() != FileType::Directory && chooser.filter().is_none_or(|filter| filter.match_(info))
+            }
+        });
+        let count_model = FilterListModel::new(Some(count_list.clone()), Some(count_filter.clone()));
+        count_model.connect_items_changed({
+            let weak = picker.downgrade();
+            move |_, _, _, _| {
+                if let Some(picker) = weak.upgrade() {
+                    picker.imp().update_count_label();
+                }
+            }
+        });
+        chooser.connect_subtitle_notify({
+            let weak = picker.downgrade();
+            move |_| {
+                if let Some(picker) = weak.upgrade() {
+                    picker.imp().update_count_target();
+                }
+            }
+        });
+        chooser.connect_filter_notify({
+            let count_filter = count_filter.clone();
+            move |_| count_filter.changed(FilterChange::Different)
+        });
+        *self.count_list.borrow_mut() = Some(count_list);
+        *self.count_filter.borrow_mut() = Some(count_filter);
+        *self.count_model.borrow_mut() = Some(count_model);
+        *self.counted_folder.borrow_mut() = chooser.current_folder();
+        self.update_count_label();
+
         self.rebuild_chrome();
         // GTK's internal confirm paths (save/location entry activation)
         // request a response through the `response.activate` action,
@@ -383,6 +524,11 @@ impl ObjectImpl for SmearorFilePickerImpl {
 impl WidgetImpl for SmearorFilePickerImpl {}
 
 impl BoxImpl for SmearorFilePickerImpl {}
+
+/// The attributes the count listing pulls per child: `FileFilter`
+/// matching needs name/content-type, the count skips hidden entries
+/// and subdirectories.
+const COUNT_ATTRIBUTES: &str = "standard::name,standard::type,standard::is-hidden,standard::content-type";
 
 /// Reads the selected file(s) off the embedded chooser; for save mode
 /// a typed name resolves against the current folder.

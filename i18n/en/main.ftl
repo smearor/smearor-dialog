@@ -12,3 +12,7 @@ file-dialog-title-open = Pick a File
 file-dialog-title-open-multiple = Pick Files
 file-dialog-title-save = Save a File
 file-dialog-title-select-folders = Select Folders
+file-picker-count = { $count ->
+    [one] { $count } file
+   *[other] { $count } files
+}

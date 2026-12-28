@@ -47,3 +47,6 @@ pub const INITIAL_NAME: PspecName<'static> = PspecName::new("initial-name");
 pub const FILTERS: PspecName<'static> = PspecName::new("filters");
 /// `default-filter` - the filter active on presentation.
 pub const DEFAULT_FILTER: PspecName<'static> = PspecName::new("default-filter");
+/// `show-count` - whether the count line below the chooser shows how
+/// many files in the current folder match the active filter.
+pub const SHOW_COUNT: PspecName<'static> = PspecName::new("show-count");

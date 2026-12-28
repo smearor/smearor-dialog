@@ -13,6 +13,7 @@ smearor_commons_i18n::l10n_keys! {
         FileDialogTitleOpenMultiple = "file-dialog-title-open-multiple",
         FileDialogTitleSave = "file-dialog-title-save",
         FileDialogTitleSelectFolders = "file-dialog-title-select-folders",
+        FilePickerCount = "file-picker-count",
         FontDialogTitle = "font-dialog-title",
     }
 }
