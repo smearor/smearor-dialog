@@ -140,6 +140,16 @@ impl SmearorFilePickerImpl {
     pub fn selected(&self) -> Vec<File> {
         self.selected.borrow().clone()
     }
+
+    /// The folder the chooser currently browses, `None` in
+    /// folder-less views (recent/search). No `notify` fires on
+    /// browse - GTK's `current-folder` carries none - so callers
+    /// read it on demand (e.g. when a host card closes, to remember
+    /// the browsed directory).
+    #[allow(deprecated)]
+    pub fn current_folder(&self) -> Option<File> {
+        self.chooser.borrow().as_ref().and_then(|chooser| chooser.current_folder())
+    }
 }
 
 impl Default for SmearorFilePickerImpl {

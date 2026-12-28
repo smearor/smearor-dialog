@@ -54,6 +54,14 @@ impl SmearorFilePicker {
         self.imp().selected()
     }
 
+    /// The folder the chooser currently browses - `None` in
+    /// folder-less views (recent/search). Hosts read this when a
+    /// picker card closes to remember the browsed directory (there
+    /// is no `notify` on browse, so poll on demand).
+    pub fn current_folder(&self) -> Option<File> {
+        self.imp().current_folder()
+    }
+
     /// Runs `f` when the user confirms a selection.
     pub fn connect_activated(&self, f: impl Fn(&Self) + 'static) -> SignalHandlerId {
         self.connect_closure(crate::signal_name::ACTIVATED, true, closure_local!(move |picker: Self| f(&picker)))

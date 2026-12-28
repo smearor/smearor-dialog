@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   on. The count follows folder navigation, filter switching and
   file-system changes via a monitored `GtkDirectoryList`; it
   disappears in views without a folder (recent/search).
+- `SmearorFilePicker::current_folder()` returns the folder the
+  chooser currently browses (`None` in recent/search views) - for
+  hosts remembering the browsed directory when a picker card closes.
 
 ### Fixed
 
