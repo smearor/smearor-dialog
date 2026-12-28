@@ -15,7 +15,9 @@ use gtk4::FontChooserLevel;
 #[allow(deprecated)]
 use gtk4::FontChooserWidget;
 use gtk4::FontLevel;
+use gtk4::ListView;
 use gtk4::Orientation;
+use gtk4::ScrolledWindow;
 use gtk4::Widget;
 use gtk4::pango::FontDescription;
 use gtk4::prelude::*;
@@ -24,6 +26,14 @@ use smearor_commons_i18n::fl;
 use std::cell::Cell;
 use std::cell::RefCell;
 use std::sync::LazyLock;
+
+/// Minimum height the chooser's family list requests.
+///
+/// The list's `GtkScrolledWindow` reports almost no natural height,
+/// so a picker laid out at natural size (a dialog card, say)
+/// collapses it to a single row. Pinning a floor gives roughly six
+/// visible families without preventing further expansion.
+const FAMILY_LIST_MIN_HEIGHT: i32 = 180;
 
 /// Implementation details of [`SmearorFontPicker`].
 ///
@@ -152,6 +162,32 @@ impl SmearorFontPickerImpl {
         self.rebuild_chrome();
     }
 
+    /// Finds the family list's `GtkScrolledWindow` inside the
+    /// chooser's private template: the only scroller requesting
+    /// vertical expansion (`vexpand`), holding a `GtkListView`.
+    /// Returns `None` if the internals ever change — the floor
+    /// simply stays unset.
+    #[allow(deprecated)]
+    fn family_list_scroller(&self) -> Option<ScrolledWindow> {
+        fn find(widget: &Widget) -> Option<ScrolledWindow> {
+            if let Some(scrolled) = widget.downcast_ref::<ScrolledWindow>()
+                && scrolled.is_vexpand_set()
+                && scrolled.child().is_some_and(|child| child.is::<ListView>())
+            {
+                return Some(scrolled.clone());
+            }
+            let mut child = widget.first_child();
+            while let Some(widget) = child {
+                if let Some(found) = find(&widget) {
+                    return Some(found);
+                }
+                child = widget.next_sibling();
+            }
+            None
+        }
+        find(self.chooser.upcast_ref())
+    }
+
     /// Swaps the action chrome: `DialogHeader` inserted before the
     /// chooser vs. a footer row appended after it. Runs during
     /// `constructed` and whenever `show-header` flips.
@@ -238,6 +274,9 @@ impl ObjectImpl for SmearorFontPickerImpl {
         }
         self.chooser.set_vexpand(true);
         picker.append(&self.chooser);
+        if let Some(scroller) = self.family_list_scroller() {
+            scroller.set_min_content_height(FAMILY_LIST_MIN_HEIGHT);
+        }
         self.rebuild_chrome();
         // Mirror the live selection onto the `font-desc` property so
         // hosts can preview while the user picks.

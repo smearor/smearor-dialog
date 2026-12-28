@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `SmearorFontPicker`'s family list collapsed to a single row when
+  the picker was laid out at natural size (e.g. inside a
+  floating-board card): the chooser's internal `GtkScrolledWindow`
+  now requests a minimum content height (~six families).
 - The default stylesheet is installed at most once per process
   (`ensure_default_css`), not once per dialog instance.
 
