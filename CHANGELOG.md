@@ -22,6 +22,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `SmearorFilePicker`'s `initial-file`, `initial-folder` and
+  `initial-name` were no-ops when set after construction: they now
+  apply to the live chooser, so a remembered `initial-folder` also
+  survives GTK's `startup-mode=recent` reload at map time.
+- `SmearorFilePicker` emitted an empty `activated` file list when
+  confirming `select-folder` with no row selected; it now reports
+  the browsed folder, matching native select-folder semantics.
 - `SmearorFontPicker`'s family list collapsed to a single row when
   the picker was laid out at natural size (e.g. inside a
   floating-board card): the chooser's internal `GtkScrolledWindow`

@@ -71,15 +71,15 @@ pub struct SmearorFilePickerImpl {
     accept_label: RefCell<Option<GString>>,
 
     /// Pre-selected file for open/save.
-    #[property(get, set, nullable)]
+    #[property(get, set = Self::set_initial_file, nullable)]
     initial_file: RefCell<Option<File>>,
 
     /// Folder the chooser starts in.
-    #[property(get, set, nullable)]
+    #[property(get, set = Self::set_initial_folder, nullable)]
     initial_folder: RefCell<Option<File>>,
 
     /// Pre-filled name for the save action.
-    #[property(get, set, nullable)]
+    #[property(get, set = Self::set_initial_name, nullable)]
     initial_name: RefCell<Option<GString>>,
 
     /// Filters offered to the user.
@@ -220,6 +220,43 @@ impl SmearorFilePickerImpl {
     fn set_accept_label(&self, accept_label: Option<GString>) {
         *self.accept_label.borrow_mut() = accept_label;
         self.rebuild_chrome();
+    }
+
+    /// Applies a post-construction `initial-file` write live: the
+    /// chooser is built in `constructed` from the stored values, so a
+    /// later set must reach through, not just update the field.
+    #[allow(deprecated)]
+    fn set_initial_file(&self, initial_file: Option<File>) {
+        *self.initial_file.borrow_mut() = initial_file.clone();
+        if let Some(chooser) = self.chooser.borrow().as_ref()
+            && let Some(file) = initial_file.as_ref()
+        {
+            let _ = chooser.set_file(file);
+        }
+    }
+
+    /// Same live-apply for `initial-folder`: browses the chooser
+    /// when set after construction (e.g. a remembered folder on
+    /// reopen). `None` only clears the stored value.
+    #[allow(deprecated)]
+    fn set_initial_folder(&self, initial_folder: Option<File>) {
+        *self.initial_folder.borrow_mut() = initial_folder.clone();
+        if let Some(chooser) = self.chooser.borrow().as_ref()
+            && let Some(folder) = initial_folder.as_ref()
+        {
+            let _ = chooser.set_current_folder(Some(folder));
+        }
+    }
+
+    /// Same live-apply for `initial-name` (save dialog's typed name).
+    #[allow(deprecated)]
+    fn set_initial_name(&self, initial_name: Option<GString>) {
+        *self.initial_name.borrow_mut() = initial_name.clone();
+        if let Some(chooser) = self.chooser.borrow().as_ref()
+            && let Some(name) = initial_name.as_ref()
+        {
+            chooser.set_current_name(name);
+        }
     }
 
     fn set_show_header(&self, show_header: bool) {
@@ -556,6 +593,11 @@ fn collect_files(chooser: &FileChooserWidget, action: FileChooserAction, select_
         && !name.is_empty()
     {
         return vec![folder.child(&name)];
+    }
+    // Folder picking with nothing selected takes the browsed folder -
+    // "choose this folder", like the native dialog's select-folder.
+    if action == FileChooserAction::SelectFolder {
+        return chooser.current_folder().into_iter().collect();
     }
     Vec::new()
 }

@@ -12,16 +12,22 @@ use gtk4::Application;
 use gtk4::ApplicationWindow;
 use gtk4::Box;
 use gtk4::Button;
+use gtk4::FileChooserAction;
 use gtk4::Label;
 use gtk4::Orientation;
 use gtk4::Widget;
 use gtk4::gdk::RGBA;
+use gtk4::gio::File;
 use gtk4::prelude::*;
 use smearor_dialog::SmearorColorDialogButton;
 use smearor_dialog::SmearorDialog;
 use smearor_dialog::SmearorFileDialog;
+use smearor_dialog::SmearorFilePicker;
 use smearor_dialog::SmearorFontDialogButton;
 use smearor_dialog::SmearorOverlay;
+use std::cell::RefCell;
+use std::rc::Rc;
+use glib::{user_special_dir, UserDirectory, home_dir};
 
 fn main() -> glib::ExitCode {
     #[cfg(feature = "adwaita")]
@@ -52,6 +58,10 @@ fn main() -> glib::ExitCode {
         // `parent` widget locates the overlay ancestor.
         let open_button = Button::with_label("Open File…");
         let folder_button = Button::with_label("Select Folder…");
+        // The picker widget directly (no service object): browsing
+        // remembers `current_folder` and reopens where the user left
+        // off - cancel included.
+        let browse_button = Button::with_label("Browse (remembers folder)…");
         // Any widget content can be a dialog.
         let custom_button = Button::with_label("Custom Content…");
         let status = Label::new(Some("Pick something…"));
@@ -62,6 +72,7 @@ fn main() -> glib::ExitCode {
             font_button.upcast_ref(),
             open_button.upcast_ref(),
             folder_button.upcast_ref(),
+            browse_button.upcast_ref(),
             custom_button.upcast_ref(),
             status.upcast_ref(),
         ] {
@@ -104,6 +115,57 @@ fn main() -> glib::ExitCode {
                     };
                     status.set_text(&text);
                 });
+            }
+        });
+        let last_folder = Rc::new(RefCell::new(Option::<File>::None));
+        browse_button.connect_clicked({
+            let status = status.clone();
+            let last_folder = last_folder.clone();
+            move |button| {
+                let picker = SmearorFilePicker::new(FileChooserAction::Open);
+                let start = last_folder
+                    .borrow()
+                    .clone()
+                    .or_else(|| Some(File::for_path(user_special_dir(UserDirectory::Pictures).unwrap_or_else(home_dir))));
+                picker.set_initial_folder(start.as_ref());
+                let dialog = SmearorDialog::with_child(&picker);
+                let remember = {
+                    let last_folder = last_folder.clone();
+                    move |picker: &SmearorFilePicker| {
+                        if let Some(folder) = picker.current_folder() {
+                            *last_folder.borrow_mut() = Some(folder);
+                        }
+                    }
+                };
+                picker.connect_activated({
+                    let dialog = dialog.downgrade();
+                    let status = status.clone();
+                    let remember = remember.clone();
+                    move |picker| {
+                        remember(picker);
+                        if let Some(dialog) = dialog.upgrade() {
+                            dialog.close();
+                        }
+                        let name = picker.file().map(|file| file.parse_name().to_string()).unwrap_or_else(|| "nothing".to_string());
+                        status.set_text(&format!("Opened: {name}"));
+                    }
+                });
+                picker.connect_cancelled({
+                    let dialog = dialog.downgrade();
+                    let status = status.clone();
+                    move |picker| {
+                        let browsed = picker.current_folder().map(|folder| folder.parse_name().to_string());
+                        remember(picker);
+                        if let Some(dialog) = dialog.upgrade() {
+                            dialog.close();
+                        }
+                        status.set_text(&match browsed {
+                            Some(folder) => format!("Cancelled; reopens in {folder}"),
+                            None => "Cancelled".to_string(),
+                        });
+                    }
+                });
+                dialog.present_within(button.upcast_ref::<Widget>());
             }
         });
         custom_button.connect_clicked(move |button| {
