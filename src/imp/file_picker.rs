@@ -592,6 +592,11 @@ impl ObjectImpl for SmearorFilePickerImpl {
         content_box.append(&chooser);
         let preview_picture = Picture::new();
         preview_picture.set_content_fit(ContentFit::Contain);
+        // The texture's natural size must never drive the request -
+        // a wallpaper-sized pick would otherwise inflate the dialog
+        // beyond the window and squeeze the pane out horizontally.
+        preview_picture.set_can_shrink(true);
+        preview_picture.set_size_request(-1, PREVIEW_PICTURE_HEIGHT);
         preview_picture.set_vexpand(true);
         let preview_name = Label::new(None);
         preview_name.set_ellipsize(EllipsizeMode::Middle);
@@ -705,6 +710,9 @@ const COUNT_ATTRIBUTES: &str = "standard::name,standard::type,standard::is-hidde
 
 /// The preview pane's fixed width - the chooser takes the rest.
 const PREVIEW_PANE_WIDTH: i32 = 220;
+/// The preview picture's request height - the pane keeps a fixed
+/// slot and `contain` letterboxes the texture inside it.
+const PREVIEW_PICTURE_HEIGHT: i32 = 160;
 
 /// Reads the selected file(s) off the embedded chooser; for save mode
 /// a typed name resolves against the current folder.
