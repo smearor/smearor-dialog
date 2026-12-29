@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 300" font-family="'Source Code Pro',ui-monospace,monospace">
+  <rect width="660" height="300" rx="14" fill="#0a0e16" stroke="#1c2433"/>
+  <text x="330" y="32" fill="#8b98ad" font-size="11" letter-spacing="2" text-anchor="middle">SmearorTextPicker — one line of input</text>
+
+  <!-- the picker surface -->
+  <rect x="200" y="58" width="260" height="185" rx="10" fill="#161c28" stroke="#1c2433" stroke-width="1.4"/>
+  <path d="M 200 88 L 200 68 A 10 10 0 0 1 210 58 L 450 58 A 10 10 0 0 1 460 68 L 460 88 Z" fill="#10151f"/>
+  <text x="330" y="77" fill="#eef2f8" font-size="10" text-anchor="middle">Save as</text>
+
+  <!-- the entry -->
+  <rect x="216" y="104" width="228" height="30" rx="5" fill="#0a0e16" stroke="#00a1e4" stroke-width="1.2"/>
+  <text x="228" y="123" fill="#c7cfdd" font-size="11">Fauna</text>
+  <line x1="268" y1="111" x2="268" y2="127" stroke="#c7cfdd" stroke-width="1.4"/>
+
+  <!-- footer actions -->
+  <rect x="252" y="160" width="80" height="26" rx="5" fill="#10151f" stroke="#1c2433"/>
+  <text x="292" y="177" fill="#8b98ad" font-size="9.5" text-anchor="middle">_Cancel</text>
+  <rect x="340" y="160" width="80" height="26" rx="5" fill="#00a1e4" fill-opacity="0.35" stroke="#00a1e4" stroke-width="1.2"/>
+  <text x="380" y="177" fill="#00a1e4" font-size="9.5" text-anchor="middle">_Accept</text>
+
+  <!-- callouts -->
+  <text x="140" y="112" fill="#8b98ad" font-size="9" text-anchor="end">placeholder-text</text>
+  <text x="140" y="124" fill="#586275" font-size="9" text-anchor="end">+ focus ring</text>
+  <path d="M 148 118 L 210 118" stroke="#3a4560" stroke-width="1" fill="none"/>
+  <polygon points="210,118 204,115 204,121" fill="#3a4560"/>
+
+  <text x="140" y="170" fill="#8b98ad" font-size="9" text-anchor="end">_Cancel</text>
+  <text x="140" y="182" fill="#586275" font-size="9" text-anchor="end">→ cancelled</text>
+  <path d="M 148 176 L 246 176" stroke="#3a4560" stroke-width="1" fill="none"/>
+  <polygon points="246,176 240,173 240,179" fill="#3a4560"/>
+
+  <text x="520" y="170" fill="#8b98ad" font-size="9">requires-text:</text>
+  <text x="520" y="182" fill="#586275" font-size="9">empty → insensitive</text>
+  <path d="M 512 173 L 426 173" stroke="#3a4560" stroke-width="1" fill="none"/>
+  <polygon points="420,173 426,170 426,176" fill="#3a4560"/>
+
+  <!-- bottom: result -->
+  <path d="M 380 191 L 380 240" stroke="#3a4560" stroke-width="1" fill="none"/>
+  <polygon points="380,240 376,234 384,234" fill="#3a4560"/>
+  <text x="330" y="262" fill="#8b98ad" font-size="9.5" text-anchor="middle">activated (accept / Enter) → text = "Fauna"</text>
+</svg>

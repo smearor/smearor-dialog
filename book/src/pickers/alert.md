@@ -6,6 +6,12 @@ The `AdwAlertDialog` counterpart - a title and body message over a
 row of id-keyed response buttons. There is no drop-in variant: an
 alert has no result widget to put on a button.
 
+![Title, body and the response row](img/alert.svg)
+
+Every button carries a caller-chosen id, not a fixed enum - the
+clicked id lands in `response` before `activated` fires, so the
+handler dispatches on the id instead of guessing from labels.
+
 ```rust
 let picker = SmearorAlertPicker::with_content("Delete photo card?", "The card leaves the desk.");
 picker.add_response("cancel", "_Cancel");

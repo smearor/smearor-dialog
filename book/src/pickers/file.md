@@ -30,7 +30,11 @@ chooser's own action button, labelled by GTK per action, applies),
 ## `SmearorFilePicker`
 
 The dialog's content as a standalone widget - see
-[Embedding](./embedding.md). `action` is construct-only
+[Embedding](./embedding.md).
+
+![Chooser with sidebar, path bar, file list and preview pane](img/file.svg)
+
+`action` is construct-only
 (`FileChooserAction::Open`/`Save`/`SelectFolder`); `activated` exposes
 the selection via `file()`/`files()`. In `SelectFolder` mode an
 `activated` with no row selected reports the browsed folder - the

@@ -7,6 +7,13 @@ color (`SmearorColorSwatch`) that presents a `GtkColorChooserWidget`
 in a `SmearorDialog`. Falls back to the native `Gtk.ColorDialog`
 toplevel without an overlay ancestor.
 
+![Button presenting the in-window color chooser](img/color.svg)
+
+The dialog wraps the full GTK chooser - color plane, hue slider and
+swatch preview - as the contents of an overlay dialog, so picking a
+color dims and rotates along with the desk instead of popping a
+separate toplevel.
+
 ```rust
 let button = SmearorColorDialogButton::new();
 button.set_rgba(RGBA::new(0.3, 0.5, 0.9, 1.0));

@@ -6,6 +6,12 @@ Drop-in for `Gtk.FontDialogButton`: presents a
 `GtkFontChooserWidget` in a `SmearorDialog`. Falls back to the native
 `Gtk.FontDialog` toplevel without an overlay ancestor.
 
+![Family, face and live preview in the font picker](img/font.svg)
+
+The chooser's family and face columns drive a live preview rendered
+in the picked font; the description line underneath shows the
+`PangoFontDescription` the pick resolves to.
+
 ```rust
 let button = SmearorFontDialogButton::new();
 button.connect_font_desc_notify(|button| {
