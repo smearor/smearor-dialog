@@ -15,9 +15,9 @@ button.connect_rgba_notify(|button| {
 });
 ```
 
-- `rgba` — the selected color, `GdkRGBA` like the native button
+- `rgba` - the selected color, `GdkRGBA` like the native button
   (drop-in compatible).
-- `with_color`/`color`/`set_color` — `Color<f32>` accessors behind
+- `with_color`/`color`/`set_color` - `Color<f32>` accessors behind
   `smearor-commons-color` (lossless both ways: `GdkRGBA` stores `f32`).
 
 ## `SmearorColorSwatch`

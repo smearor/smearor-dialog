@@ -13,12 +13,12 @@ button.connect_font_desc_notify(|button| {
 });
 ```
 
-- `font-desc` — the selected `PangoFontDescription` (drop-in
+- `font-desc` - the selected `PangoFontDescription` (drop-in
   compatible).
-- `level` — `GtkFontLevel`: family / face / font / features; mapped
+- `level` - `GtkFontLevel`: family / face / font / features; mapped
   onto the chooser's `FontChooserLevel` mask.
-- `language` — `PangoLanguage` string for font selection.
-- `use-features` — offer OpenType feature selection.
+- `language` - `PangoLanguage` string for font selection.
+- `use-features` - offer OpenType feature selection.
 
 ## `SmearorFontPicker`
 

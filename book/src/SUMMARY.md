@@ -10,6 +10,8 @@
   - [Color](./pickers/color.md)
   - [Font](./pickers/font.md)
   - [File](./pickers/file.md)
+  - [Alert](./pickers/alert.md)
+  - [Text](./pickers/text.md)
   - [Embedding](./pickers/embedding.md)
 - [i18n](./i18n.md)
 - [License](./license.md)

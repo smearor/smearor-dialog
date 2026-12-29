@@ -28,11 +28,11 @@ graph TB
 
 ## Two presentation modes
 
-- **In a host** — `SmearorDialog::present_within` presents modally in
+- **In a host** - `SmearorDialog::present_within` presents modally in
   the nearest `SmearorOverlay` ancestor: the backdrop dims the host
   area and blocks its input until the dialog closes. The host can be
   a whole window or a single widget subtree (a floating-board card).
-- **As content** — the standalone pickers (`SmearorColorPicker`,
+- **As content** - the standalone pickers (`SmearorColorPicker`,
   `SmearorFontPicker`, `SmearorFilePicker`) embed into any chrome:
   with `show-header` off the dialog's title bar drops to a footer
   action row, and `activated`/`cancelled` signals tell the host when

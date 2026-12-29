@@ -50,12 +50,12 @@ custom content.
 
 ## Cargo features
 
-- `adwaita` — the pickers' header strip switches from `GtkHeaderBar`
+- `adwaita` - the pickers' header strip switches from `GtkHeaderBar`
   to `adw::HeaderBar` + `adw::WindowTitle` (slim `default-decoration`
   variant). The crate re-exports `smearor_dialog::adw` so consumers
   can call `adw::init()` (or use an `adw::Application`) without
   pinning the libadwaita version.
-- `smearor-commons-color` — `Color<f32>` accessors
+- `smearor-commons-color` - `Color<f32>` accessors
   (`with_color`/`color`/`set_color`) on `SmearorColorSwatch`,
   `SmearorColorDialogButton` and `SmearorColorPicker`, bridging
   [`smearor-commons-color`](https://github.com/smearor/smearor-commons)'s

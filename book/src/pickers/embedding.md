@@ -13,7 +13,7 @@ can reuse them directly.
 | `show-header` (default `true`) | `true`: the picker carries the `DialogHeader` title bar. `false`: the actions drop into a footer row - the host supplies the title. |
 | `activated` signal | Selection confirmed (`_Select`, or activating an entry). The result is readable right away. |
 | `cancelled` signal | `_Cancel` pressed. |
-| result | `rgba` / `font-desc` mirror the live selection (preview while picking); the file picker exposes `file()`/`files()` on `activated`. |
+| result | `rgba` / `font-desc` mirror the live selection (preview while picking); the file picker exposes `file()`/`files()` on `activated`, the alert picker `response`, the text picker `text`. |
 
 ## Cards on a `FloatingBoard`
 
